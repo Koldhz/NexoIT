@@ -4,7 +4,7 @@
 
 O NexoIT roda na sua VM e reúne equipamentos, licenças e manutenções num só painel.
 
-Versão **1.0.0-rc21**, testada em Linux com domínio próprio e HTTPS.
+Versão atual **1.0.0-rc21**, validada em Linux com domínio próprio e HTTPS.
 
 ## Instalar em uma VM
 
@@ -25,6 +25,6 @@ Use uma VM dedicada com Ubuntu ou Debian. Reserve 2 vCPUs, 4 GB de RAM e 25 GB d
 
 ## Status
 
-Código disponível para avaliação em VM de teste, sem suporte ou manutenção planejada. Os [resultados dos testes](VALIDATION.md) registram as pendências para uso em produção.
+Código aberto para avaliação e implantação em VM dedicada. Antes de uso em produção, valide no seu ambiente e consulte os [resultados dos testes](VALIDATION.md), que registram o que já foi verificado e as pendências conhecidas.
 
 [Licença MIT](LICENSE) · [Avisos de terceiros](docs/THIRD-PARTY.md)
