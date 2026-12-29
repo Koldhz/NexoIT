@@ -1,0 +1,19 @@
+{% load pc_catalog panel_icons %}
+{% processor_catalog %}
+<form method="post" class="surface edit-form inventory-edit-form" data-editor-form>
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <div class="equipment-form equipment-editor" data-equipment-editor>
+    {% include 'equipment_fields.html' with item_form=form %}
+  </div>
+  <div class="form-actions">
+    {% if popup %}<a class="button secondary" data-inventory-editor href="{% url 'person_edit' item.person_id %}">{% icon 'arrow-left' %} Voltar ao cadastro</a>{% else %}<a class="button secondary" href="{% url 'inventory' %}">Cancelar</a>{% endif %}<button class="button" type="submit">Salvar equipamento</button>
+  </div>
+</form>
+{% if item.pk %}
+<div class="inventory-return-control">
+  {% include 'inventory_return_action.html' %}
+  {% if perms.panel.delete_equipment %}<a class="equipment-move delete-action" href="{% url 'inventory_equipment_delete' item.pk %}">{% icon 'trash' %} Excluir</a>{% endif %}
+</div>
+{% endif %}
+

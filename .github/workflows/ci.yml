@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testes no contêiner Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obter o código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Construir a aplicação e o proxy
+        run: |
+          docker build --pull --tag nexoit-ci .
+          docker build --pull --target proxy --tag nexoit-proxy-ci .
+
+      - name: Validar dependências, migrações e testes
+        run: |
+          docker run --rm --network none \
+            --env DEBUG=false \
+            --env NEXOIT_LOCAL_TEST=true \
+            --env SECRET_KEY=ci-key-only-for-an-isolated-test-container-with-no-production-data \
+            --env DATA_DIR=/tmp/nexoit-test-data \
+            nexoit-ci sh -ec '
+              python manage.py makemigrations --check --dry-run
+              python manage.py test --noinput
+              NEXOIT_LOCAL_TEST=false NEXOIT_HSTS_INCLUDE_SUBDOMAINS=true NEXOIT_HSTS_PRELOAD=true \
+                python manage.py check --deploy --fail-level WARNING
+            '
+
+      - name: Examinar a imagem e o proxy
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 \
+            --output trivy.tar.gz \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          printf '%s\n' 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+          ./trivy image --download-db-only --no-progress --timeout 8m
+          result=0
+          ./trivy image --image-src docker --skip-db-update --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress nexoit-ci || result=1
+          ./trivy image --image-src docker --skip-db-update --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress nexoit-proxy-ci || result=1
+          exit "$result"

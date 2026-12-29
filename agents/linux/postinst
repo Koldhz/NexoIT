@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+if ! getent passwd nexoit-agent >/dev/null; then
+    adduser --system --group --no-create-home nexoit-agent
+fi
+install -d -m 0750 -o root -g nexoit-agent /etc/nexoit-agent
+systemctl daemon-reload
+if [ -f /etc/nexoit-agent/config.json ]; then
+    systemctl enable --now nexoit-agent.timer
+    systemctl start nexoit-agent.service || echo "Envio inicial falhou; consulte journalctl -u nexoit-agent.service"
+else
+    # Never block the package manager or execute a graphical application as root.
+    /usr/bin/timeout 15s /usr/bin/python3 /usr/lib/nexoit-agent/launch_desktop.py || true
+fi
+echo "Abra NexoIT - Configurar agente no menu de aplicativos, ou use sudo nexoit-agent-configure."

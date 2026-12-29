@@ -1,0 +1,23 @@
+<details class="pc-component-row" data-component-row{% if not row.type %} open{% endif %}>
+  <summary data-component-summary>Editar peça</summary>
+  <div class="pc-component-fields">
+  <div><label for="{{ widget.attrs.id }}_{{ index }}_type">Peça</label><select id="{{ widget.attrs.id }}_{{ index }}_type" name="{{ widget.name }}_type" data-component-type>
+    <option value="">Selecione a peça</option>{% for key, entry in catalog.items %}<option value="{{ key }}"{% if row.type == key %} selected{% endif %}>{{ entry.0 }}</option>{% endfor %}
+  </select></div>
+  <div><label for="{{ widget.attrs.id }}_{{ index }}_family">Família / tecnologia</label><select id="{{ widget.attrs.id }}_{{ index }}_family" name="{{ widget.name }}_family" data-component-family>
+    <option value="">Selecione, se aplicável</option>{% for key, entry in catalog.items %}{% for family in entry.1 %}<option value="{{ family }}" data-kind="{{ key }}"{% if row.type == key and row.family == family %} selected{% endif %}>{{ family }}</option>{% endfor %}{% endfor %}
+  </select></div>
+  <div><label for="{{ widget.attrs.id }}_{{ index }}_model">Modelo / descrição</label><input id="{{ widget.attrs.id }}_{{ index }}_model" name="{{ widget.name }}_model" value="{{ row.model|default:'' }}" maxlength="4000" list="{{ widget.attrs.id }}_{{ index }}_models" data-component-model placeholder="Escolha ou digite o modelo"><datalist id="{{ widget.attrs.id }}_{{ index }}_models" data-component-models></datalist><small class="field-help" data-cpu-clock aria-live="polite" hidden></small></div>
+  <div{% if row.type == 'cpu' %} hidden{% endif %}><label for="{{ widget.attrs.id }}_{{ index }}_capacity">Capacidade / potência</label><input id="{{ widget.attrs.id }}_{{ index }}_capacity" name="{{ widget.name }}_capacity" value="{{ row.capacity|default:'' }}" maxlength="120" list="{{ widget.attrs.id }}_{{ index }}_capacities" placeholder="Ex.: 8 GB, 240 GB, 500 W"><datalist id="{{ widget.attrs.id }}_{{ index }}_capacities">{% for capacity in capacities %}<option value="{{ capacity }}"></option>{% endfor %}</datalist></div>
+  <div><label for="{{ widget.attrs.id }}_{{ index }}_quantity">Quantidade</label><input id="{{ widget.attrs.id }}_{{ index }}_quantity" name="{{ widget.name }}_quantity" type="number" min="1" max="128" value="{% if row %}{{ row.quantity }}{% else %}1{% endif %}"></div>
+  <div data-component-resolution{% if row.type != 'monitor' %} hidden{% endif %}>
+    <label for="{{ widget.attrs.id }}_{{ index }}_resolution">Resolução</label>
+    <select id="{{ widget.attrs.id }}_{{ index }}_resolution" name="{{ widget.name }}_resolution">
+      {% for value, label in monitor_resolutions %}
+      <option value="{{ value }}"{% if row.resolution == value %} selected{% endif %}>{% if value %}{{ label }}{% else %}Não informada{% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="button" class="button secondary" data-remove-component aria-label="Remover esta peça" hidden>Remover</button>
+  </div>
+</details>

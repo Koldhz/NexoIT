@@ -1,0 +1,26 @@
+{
+    skip_install_trust
+    # Clientes que acessam por IP normalmente não enviam SNI no handshake TLS.
+    default_sni {$PANEL_HOST:localhost}
+}
+{$PANEL_HOST:localhost}:{$PANEL_PORT:9443} {
+    encode zstd gzip
+    @restore path /backups/restaurar/
+    request_body @restore {
+        max_size 362MiB
+    }
+    @normal not path /backups/restaurar/
+    request_body @normal {
+        max_size 2MB
+    }
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+    handle {
+        reverse_proxy panel-web:8000 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}

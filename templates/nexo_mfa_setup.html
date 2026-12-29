@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Segurança da conta{% endblock %}
+{% block content %}
+{% if enabled %}
+<div class="page-heading"><div><h1>Verificação em duas etapas</h1><p>Proteção da sua conta.</p></div></div>
+<section class="surface edit-form narrow"><h2>MFA ativo</h2><p>Códigos de recuperação restantes: {{ remaining }}. Para redefinir o MFA, procure o administrador do servidor.</p></section>
+{% else %}{% include 'nexo_mfa_background.html' %}{% endif %}
+{% endblock %}
+{% block overlay %}{% if not enabled %}
+<div class="mfa-overlay"><section class="mfa-card" role="dialog" aria-modal="true" aria-labelledby="mfa-title">
+  <div class="mfa-heading"><span class="mfa-symbol">{% icon 'shield' %}</span><div><h1 id="mfa-title">Configurar autenticador</h1><p>{% if mfa_required %}Proteja sua conta administrativa para continuar.{% else %}Ative uma camada adicional de proteção.{% endif %}</p></div></div>
+  <div class="mfa-enrollment-grid">
+    <div class="mfa-scan"><h2>1. Escaneie o QR Code</h2><p>Abra o Microsoft Authenticator, Google Authenticator ou outro aplicativo TOTP e adicione uma conta.</p>
+      {% if qr_png %}<img class="mfa-qr" src="data:image/png;base64,{{ qr_png }}" alt="QR Code de configuração do autenticador NexoIT" width="224" height="224"><details class="mfa-manual"><summary>Não consegue escanear? Usar chave manual</summary><code>{{ secret }}</code><small>Baseado em tempo · 6 dígitos · 30 segundos</small></details>
+      {% else %}<p class="notice">QR Code indisponível. Adicione a chave manual ao aplicativo.</p><div class="mfa-manual"><code>{{ secret }}</code><small>Baseado em tempo · 6 dígitos · 30 segundos</small></div>{% endif %}
+    </div>
+    <div class="mfa-verify"><h2>2. Confirme a configuração</h2><p>Digite sua senha e o código de seis dígitos exibido pelo aplicativo.</p>{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post">{% csrf_token %}<div class="field"><label for="password">Senha da conta</label><input id="password" type="password" name="password" autocomplete="current-password" required autofocus></div><div class="field"><label for="code">Código do autenticador</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required></div><button class="button full" type="submit">Ativar verificação em duas etapas</button></form>
+      <small class="muted">Por segurança, este QR Code expira em 10 minutos. Não compartilhe a chave.</small>
+    </div>
+  </div>
+  <div class="mfa-footer">{% if not mfa_required %}<a href="{% url 'dashboard' %}">Voltar ao painel</a>{% endif %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary" type="submit">Sair da conta</button></form></div>
+</section></div>{% endif %}{% endblock %}

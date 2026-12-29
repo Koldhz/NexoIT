@@ -1,0 +1,19 @@
+[Unit]
+Description=NexoIT - painel de TI
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/nexoit
+ExecStartPre=/bin/bash /opt/nexoit/scripts/wait_bind_ip.sh
+ExecStart=/usr/bin/docker compose --project-name nexo-it --env-file /opt/nexoit/.env up -d --wait --wait-timeout 300
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=450
+
+[Install]
+WantedBy=multi-user.target

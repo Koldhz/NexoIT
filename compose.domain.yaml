@@ -1,0 +1,4 @@
+services:
+  proxy:
+    ports:
+      - "${BIND_IP:-127.0.0.1}:80:80"

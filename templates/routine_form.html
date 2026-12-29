@@ -1,0 +1,10 @@
+{% extends 'form.html' %}
+{% block content %}
+{{ block.super }}
+{% if routine and user.is_superuser %}
+<form method="post" action="{% url 'routine_delete' routine.pk %}" class="danger-zone" data-confirm="Excluir esta rotina do Painel? O histórico será preservado.">
+  {% csrf_token %}
+  <button class="button danger" type="submit">Excluir rotina</button>
+</form>
+{% endif %}
+{% endblock %}

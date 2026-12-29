@@ -1,0 +1,51 @@
+{% extends 'base.html' %}{% load static panel_icons %}
+{% block title %}{% if is_api %}Credencial emitida{% else %}Token do agente gerado{% endif %}{% endblock %}
+{% block breadcrumb %}Integrações e agentes / Token{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{% if is_api %}Credencial emitida{% else %}Token do agente gerado{% endif %}</h1><p>{{ name }} · Copie e guarde as informações de acesso antes de sair desta página.</p></div>
+  <a class="button secondary" href="{% url 'integrations' %}">{% icon 'arrow-left' %} Voltar às integrações</a>
+</div>
+<section class="surface edit-form narrow credential-card">
+  <div class="credential-success">{% icon 'check' %}<strong>{% if is_api %}Credencial criada{% else %}Dispositivo cadastrado{% endif %}</strong></div>
+  <p class="notice">O token é uma chave de acesso exclusiva. Ele aparece somente agora; não o compartilhe nem envie por mensagens desprotegidas.</p>
+  {% if not is_api %}
+    <h2>Instalação rápida</h2>
+    <p>Copie este código único e cole no instalador Windows ou no configurador Linux. Ele contém o endereço, o token e, quando necessário, o certificado público da instância.</p>
+    <div class="field">
+      <label for="installation-code">Código de instalação (privado)</label>
+      <div class="credential-copy-row"><input id="installation-code" type="password" value="{{ installation_code }}" readonly autocomplete="off" spellcheck="false"><button class="button" type="button" data-copy-target="installation-code">{% icon 'copy' %} Copiar código de instalação</button></div>
+    </div>
+    {% if ca_fingerprint %}<details class="help-disclosure"><summary>Conferir certificado da instância</summary><div class="help-body"><p>Compare esta impressão SHA-256 com a exibida na VM ao instalar ou atualizar. O agente confia apenas nesta CA, sem alterar o Windows.</p><code style="overflow-wrap:anywhere">{{ ca_fingerprint }}</code></div></details>{% elif local_certificate %}<p class="notice">A CA ainda não foi exportada. Execute a atualização da VM antes de instalar por IP com certificado interno.</p>{% endif %}
+    <details class="help-disclosure"><summary>Dados separados (scripts ou agente antigo)</summary><div class="help-body">
+    <h3>Endereço e token</h3>
+    <div class="field">
+      <label for="agent-url">Endereço do NexoIT</label>
+      <div class="credential-copy-row"><input id="agent-url" value="{{ panel_url }}" readonly autocomplete="off" spellcheck="false"><button class="button secondary" type="button" data-copy-target="agent-url">{% icon 'copy' %} Copiar endereço</button></div>
+    </div>
+    {% if not secure_access %}<p class="notice">Este endereço é de desenvolvimento HTTP. O agente exige o endereço HTTPS da instalação na VM.</p>{% endif %}
+  {% endif %}
+  <div class="field">
+    <label for="credential">{% if is_api %}Token da API{% else %}Token do dispositivo{% endif %}</label>
+    <div class="credential-copy-row"><input id="credential" type="password" value="{{ token }}" readonly autocomplete="off" spellcheck="false"><button class="button" type="button" data-copy-target="credential">{% icon 'copy' %} Copiar token</button></div>
+  </div>
+  {% if not is_api %}</div></details>{% endif %}
+  <p class="credential-copy-status" data-copy-status role="status" aria-live="polite"></p>
+  {% if is_api %}
+    <p>Envie o token pelo cabeçalho <code>Authorization: Bearer</code> usando HTTPS e um escopo autorizado.</p>
+  {% else %}
+    <div class="credential-downloads">
+      <h2>Instalar no computador</h2>
+      <p>Baixe o instalador e cole o código de instalação.</p>
+      <div class="agent-download-actions">
+        <a class="button secondary" href="{% url 'agent_installer' 'windows' %}">{% icon 'download' %} Windows (.exe)</a>
+        <a class="button secondary" href="{% url 'agent_installer' 'linux' %}">{% icon 'download' %} Linux (.deb)</a>
+      </div>
+      <p>No Linux, o configurador tenta abrir automaticamente após instalar o .deb. Se não abrir, procure NexoIT - Configurar agente no menu de aplicativos. Cole o código e aguarde a confirmação. A primeira coleta é feita imediatamente após a configuração.</p>
+      <p class="muted">Se perder o token, acesse Integrações e agentes e use <strong>Gerar novo token</strong> no dispositivo. O token anterior deixa de funcionar.</p>
+    </div>
+  {% endif %}
+  <div class="form-actions"><a class="button" href="{% url 'integrations' %}">Concluir</a></div>
+</section>
+<script src="{% static 'credential-copy.js' %}?v=rc17" defer></script>
+{% endblock %}

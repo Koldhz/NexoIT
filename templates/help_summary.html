@@ -1,0 +1,8 @@
+{% load panel_icons %}
+{# Native disclosure: the complete summary is keyboard-accessible and clickable. #}
+<summary>
+  <span class="help-symbol">{% icon guide_icon|default:'book' %}</span>
+  <span class="help-title">{{ guide_title }}</span>
+  <span class="help-toggle" aria-hidden="true"><span class="help-open-label">Ver instruções</span><span class="help-close-label">Ocultar</span></span>
+  {% icon 'chevron-down' %}
+</summary>

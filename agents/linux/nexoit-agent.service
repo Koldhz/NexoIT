@@ -1,0 +1,15 @@
+[Unit]
+Description=NexoIT - inventário do dispositivo
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/nexoit-agent/config.json
+[Service]
+Type=oneshot
+User=nexoit-agent
+Group=nexoit-agent
+ExecStart=/usr/bin/python3 /usr/lib/nexoit-agent/inventory_agent.py --config /etc/nexoit-agent/config.json
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+TimeoutStartSec=45

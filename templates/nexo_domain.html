@@ -1,0 +1,56 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Endereço e domínio{% endblock %}
+{% block breadcrumb %}Administração / Endereço e domínio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Endereço e domínio</h1><p>Gerencie o endereço de acesso e o certificado HTTPS.</p></div>
+</div>
+<div class="domain-settings">
+  <div class="domain-overview">
+    <section class="surface domain-summary">
+      <div class="domain-summary-heading">
+        <h2>Endereço atual</h2>
+        {% if public_mode %}<span class="badge healthy">Domínio público</span>{% else %}<span class="badge warning">Acesso por IP ou local</span>{% endif %}
+      </div>
+      <p class="domain-address"><a href="{{ current_url }}">{{ current_url }}</a></p>
+      {% if bind_ip %}<small>IP da VM: <strong>{{ bind_ip }}</strong></small>{% endif %}
+    </section>
+    {% if state.id %}<section class="surface domain-summary">
+      <div class="domain-summary-heading">
+        <h2>Última alteração</h2>
+        {% if state.status == 'success' %}<span class="badge healthy">HTTPS validado</span>{% elif state.status == 'failed' %}<span class="badge expired">Falha na configuração</span>{% elif state.status == 'running' %}<span class="badge warning">Executando</span>{% elif state.status == 'queued' %}<span class="badge warning">Aguardando</span>{% else %}<span class="badge warning">Expirado</span>{% endif %}
+      </div>
+      <p class="domain-address">{{ state.domain }}</p>
+      {% if state.status == 'queued' or state.status == 'running' %}
+        <div class="domain-pending"><small>Aguarde a configuração. Depois, acesse <a href="https://{{ state.domain }}/">https://{{ state.domain }}/</a>.</small><a class="button secondary" href="{% url 'domain_settings' %}">Atualizar situação</a></div>
+      {% elif state.status == 'failed' %}<small>Confira DNS, portas e logs da VM. O configurador tenta restaurar o acesso anterior.</small>{% endif %}
+    </section>{% endif %}
+  </div>
+  <section class="surface edit-form domain-form">
+    <h2>Configurar domínio</h2>
+    <p class="domain-intro">Crie um registro DNS A para o IP público, libere TCP 80/443 e confira os registros AAAA. Se houver NAT, use o IP público do roteador.</p>
+    <form method="post">
+      {% csrf_token %}{{ form.non_field_errors }}
+      <div class="field domain-dns-field">
+        <label for="{{ form.domain.id_for_label }}">{{ form.domain.label }}</label>
+        <div class="domain-dns-row">
+          {{ form.domain }}
+          <button class="button secondary" name="action" value="check" type="submit">{% icon 'globe' %} Verificar DNS</button>
+        </div>
+        {{ form.domain.errors }}
+        {% if addresses != None %}<div class="domain-dns-result" role="status">{% if addresses %}<span class="badge healthy">DNS responde</span><span>{{ addresses|join:', ' }} — confira se corresponde ao IP público.</span>{% else %}<span class="badge expired">DNS não resolvido</span>{% endif %}</div>{% endif %}
+      </div>
+      {% if executor_ready and state.status != 'queued' and state.status != 'running' %}
+        <p class="notice domain-warning">A mudança substitui o endereço anterior. Reconfigure os agentes se a URL ou o certificado mudar. Mantenha acesso SSH à VM.</p>
+        <div class="domain-confirm-grid">
+          <div class="field"><label for="domain-password">Senha de administrador</label><input id="domain-password" name="password" type="password" autocomplete="current-password"></div>
+          <label class="check-row domain-acknowledge"><input type="checkbox" name="acknowledge" value="yes"><span>Confirmo que revisei DNS, portas e o impacto nos agentes.</span></label>
+        </div>
+        <div class="form-actions"><button class="button" name="action" value="apply" type="submit">{% icon 'shield' %} Aplicar domínio e HTTPS</button></div>
+      {% elif not executor_ready and state.status != 'queued' and state.status != 'running' %}
+        <p class="notice">A aplicação automática exige o executor da VM HTTPS. Alternativa no console da VM:</p><pre class="help-command"><code>sudo bash /opt/nexoit/configurar-dominio.sh painel.exemplo.com</code></pre>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

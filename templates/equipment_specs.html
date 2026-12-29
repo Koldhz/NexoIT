@@ -1,0 +1,11 @@
+{% if item.kind == 'pc' %}
+<details class="pc-specifications">
+  <summary>Configuração do PC</summary>
+  <div>
+    {% if item.components %}<ul class="pc-component-details">{% for part in item.component_details %}<li><strong>{{ part.label }}{% if part.quantity > 1 %} ×{{ part.quantity }}{% endif %}</strong><span>{{ part.family }}{% if part.model %}{% if part.family %} · {% endif %}{{ part.model }}{% endif %}{% if part.capacity %}{% if part.family or part.model %} · {% endif %}{{ part.capacity }} por unidade{% endif %}{% if part.resolution_label %}{% if part.family or part.model or part.capacity %} · {% endif %}{{ part.resolution_label }}{% endif %}{% if part.clock_label %} · {{ part.clock_label }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    {% if item.specifications %}{% if item.components %}<details class="pc-legacy"><summary>Configuração anterior preservada</summary>{% endif %}{{ item.specifications|linebreaksbr }}{% if item.components %}</details>{% endif %}{% endif %}
+  </div>
+</details>
+{% elif item.specifications %}
+<details class="pc-specifications"><summary>Detalhes da peça</summary><div>{{ item.specifications|linebreaksbr }}</div></details>
+{% endif %}

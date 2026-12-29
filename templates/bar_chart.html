@@ -1,0 +1,1 @@
+<div class="bar-chart" role="group" aria-label="{{ label }}">{% for bar in chart %}<div class="bar-row"><span>{{ bar.label }}</span><div class="bar-track" aria-hidden="true"><span class="bar-fill {{ bar.status }}" data-percent="{{ bar.percent }}"></span></div><strong>{{ bar.total }}</strong></div>{% endfor %}</div>

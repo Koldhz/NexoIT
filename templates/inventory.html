@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% load panel_icons %}{% block title %}Inventário{% endblock %}{% block breadcrumb %}Inventário{% endblock %}{% block content %}
+<div class="page-heading inventory-heading"><div><span class="eyebrow">PESSOAS & EQUIPAMENTOS</span><h1>Inventário</h1><p>Clique em um colaborador para consultar seus dados e equipamentos.</p></div><div class="inventory-heading-actions">{% if user.is_superuser %}<a class="button secondary" href="{% url 'inventory_sectors' %}">Gerenciar setores</a>{% endif %}{% if perms.panel.add_person %}<a class="button" data-inventory-editor href="{% url 'person_new' %}">+ Cadastrar pessoa</a>{% endif %}</div></div>
+<form method="get" class="search-line inventory-filters"><div class="search-field search-field-wide"><label for="search">Buscar no inventário</label><input id="search" name="q" value="{{ query }}" placeholder="Nome, setor, equipamento ou patrimônio"></div><div class="search-field"><label for="inventory-department">Setor</label><select id="inventory-department" name="department"><option value="">Todos</option>{% for value in departments %}<option value="{{ value }}" {% if department == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div><div class="search-field"><label for="inventory-os">Sistema operacional</label><select id="inventory-os" name="operating_system"><option value="">Todos</option>{% for name in operating_system_choices %}<option value="{{ name }}" {% if operating_system == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div><div class="inventory-filter-actions"><button type="submit" class="button secondary">Buscar</button><a class="button secondary" href="{% url 'inventory' %}">Limpar</a></div></form>
+<p class="inventory-result-count"><strong>{{ people.paginator.count }}</strong> pessoa{{ people.paginator.count|pluralize }} no resultado</p>
+<div class="inventory-grid">{% for person in people %}
+<button type="button" class="person-card{% if person.card_color %} person-card--{{ person.card_color }}{% endif %}" data-open-dialog="person-dialog-{{ person.pk }}" aria-haspopup="dialog" aria-controls="person-dialog-{{ person.pk }}"><span class="person-symbol">{% icon 'users' %}</span><span class="person-card-info"><strong>{{ person.name }}</strong><small>{{ person.sector|default:'Setor não informado' }}</small></span><span class="person-card-footer">{% if person.operating_systems %}<span class="person-card-systems">{% for system in person.operating_systems %}<span class="inventory-os">{% os_icon system %} {{ system }}</span>{% endfor %}</span>{% endif %}{% icon 'monitor' %} {{ person.equipment_quantity }} equipamento{{ person.equipment_quantity|pluralize }}</span></button>
+<dialog class="person-dialog{% if person.card_color %} person-dialog--{{ person.card_color }}{% endif %}" id="person-dialog-{{ person.pk }}" aria-labelledby="person-title-{{ person.pk }}">
+<div class="dialog-header"><div><span class="eyebrow">COLABORADOR</span><h2 id="person-title-{{ person.pk }}">{{ person.name }}</h2><p>{{ person.sector|default:'Setor não informado' }}</p></div><button type="button" class="icon-button" data-close-dialog aria-label="Fechar detalhes" title="Fechar" autofocus>{% icon 'close' %}</button></div>
+<div class="dialog-body"><dl class="person-details"><div><dt>{% icon 'phone' %} Ramal</dt><dd>{{ person.extension|default:'—' }}</dd></div><div><dt>{% icon 'mail' %} E-mail corporativo</dt><dd>{{ person.email|default:'Não informado' }}</dd></div></dl>
+
+<h3>Equipamentos</h3>
+<ul class="equipment-list">
+  {% for item in person.equipment.all %}
+  <li class="inventory-equipment-card">
+    <span class="equipment-icon">{% icon item.kind %}</span>
+    <div class="equipment-info">
+      <div class="inventory-equipment-heading">
+        <div class="inventory-equipment-title">
+          <span>{{ item.inventory_label }}{% if item.quantity > 1 %} <b>×{{ item.quantity }}</b>{% endif %}</span>
+          <strong>{{ item.description }}</strong>
+        </div>
+        {% if item.operating_system %}
+        <small class="inventory-os inventory-equipment-os"><span>{{ item.operating_system }}</span>{% os_icon item.operating_system %}</small>
+        {% endif %}
+      </div>
+      {% if item.hostname %}<small>Hostname {{ item.hostname }}</small>{% endif %}
+      {% if item.resolution %}<small>{{ item.get_resolution_display }}</small>{% endif %}
+      {% if item.asset_tag or item.serial_number %}<small>Patrimônio / número de série {{ item.asset_tag }}{% if item.serial_number and item.serial_number != item.asset_tag %}{% if item.asset_tag %} · {% endif %}{{ item.serial_number }}{% endif %}</small>{% endif %}
+      {% include 'equipment_specs.html' %}
+    </div>
+  </li>
+  {% empty %}
+  <li class="muted">Nenhum equipamento cadastrado.</li>
+  {% endfor %}
+</ul>{% if person.notes %}<h3>Observações</h3><p class="person-notes">{{ person.notes|linebreaksbr }}</p>{% endif %}</div>
+<div class="dialog-actions"><a class="button secondary" data-inventory-editor href="{% url 'person_edit' person.pk %}">{% icon 'edit' %} Editar cadastro</a></div></dialog>
+{% empty %}<div class="empty surface wide"><span class="empty-symbol">{% icon 'users' %}</span><h2>{% if query or department or operating_system %}Nenhum resultado{% else %}Seu inventário começa aqui{% endif %}</h2><p>Cadastre pessoas e vincule os equipamentos de cada uma.</p>{% if perms.panel.add_person %}<a class="button" data-inventory-editor href="{% url 'person_new' %}">Cadastrar pessoa</a>{% endif %}</div>{% endfor %}</div>{% include 'pagination.html' with page=people %}
+<dialog class="person-dialog inventory-editor-dialog" id="inventory-editor" aria-labelledby="inventory-editor-title"></dialog>
+{% endblock %}

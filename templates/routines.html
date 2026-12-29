@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load panel_icons %}
+{% block title %}Rotinas{% endblock %}
+{% block breadcrumb %}Rotinas{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">OPERAÇÃO RECORRENTE</span><h1>Rotinas</h1><p>Confirme a execução no botão OK. Clique no nome da rotina para abrir as instruções e os detalhes.</p></div>
+  <a class="button" href="{% url 'routine_new' %}">+ Criar rotina</a>
+</div>
+{% if pending_count %}<p class="notice error">{{ pending_count }} rotina{{ pending_count|pluralize }} em aberto neste período.</p>{% endif %}
+<div class="routine-board-heading"><a href="#historico-rotinas">Consultar logs de execução ↓</a><span class="muted">Pendências primeiro em cada lista</span></div>
+<div class="routine-workspace" data-routine-workspace>
+  <form class="search-line routine-filters" data-routine-filters hidden role="search" aria-label="Filtrar rotinas">
+    <div class="search-field"><label for="routine-search">Buscar rotina</label><input id="routine-search" type="search" placeholder="Nome da rotina" autocomplete="off"></div>
+    <label class="checkbox-filter"><input type="checkbox" id="routine-pending-only"> Somente pendentes</label>
+    <button type="reset" class="button secondary">Limpar</button><span class="muted" data-routine-filter-status role="status"></span>
+    <small class="muted">Os contadores por frequência mostram todas as pendências do período.</small>
+  </form>
+  <nav class="surface routine-frequency-list" aria-label="Frequência das rotinas">
+    {% for group in board_groups %}
+    <a id="routine-tab-{{ group.frequency }}" class="routine-frequency" href="#routine-{{ group.frequency }}"><span>{{ group.list_label }}</span><span class="routine-pending-count" aria-label="{{ group.pending }} pendentes">{{ group.pending }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="routine-board">
+    {% for group in board_groups %}
+    <section id="routine-{{ group.frequency }}" class="surface routine-column" aria-labelledby="routine-heading-{{ group.frequency }}">
+      <header class="routine-column-heading"><h2 id="routine-heading-{{ group.frequency }}">{{ group.list_label }}</h2><p>{{ group.period }}</p><div><span class="pill">{{ group.done }} / {{ group.total }} concluídas</span><small>{{ group.pending }} pendentes</small></div></header>
+      <ul class="routine-items"{% if group.total > 4 %} tabindex="0" aria-label="Rotinas {{ group.list_label|lower }}: lista com rolagem"{% endif %}>
+        {% for row in group.rows %}
+        <li class="routine-item {% if row.completion %}routine-item-done{% endif %}" data-routine-row data-pending="{% if row.completion %}false{% else %}true{% endif %}">
+          <button type="button" class="routine-detail-button" data-open-dialog="routine-dialog-{{ row.task.pk }}" aria-haspopup="dialog" aria-controls="routine-dialog-{{ row.task.pk }}" aria-label="Ver detalhes de {{ row.task.title }}">
+            <strong title="{{ row.task.title }}">{{ row.task.title }}</strong>
+            <small>{% if row.completion %}<span class="routine-done-label">{{ row.completion.completed_at|date:'d/m · H:i' }} · {{ row.completion.completed_by.get_full_name|default:row.completion.completed_by.username }}</span>{% else %}Pendente{% endif %}</small>
+            {% if row.task.scheduled_date %}<small>Prevista: {{ row.task.scheduled_date|date:'d/m/Y' }}</small>{% endif %}
+          </button>
+          {% if row.completion %}
+          <button class="routine-ok is-done" type="button" disabled aria-label="{{ row.task.title }} já concluída" title="Concluída neste período">✓ OK</button>
+          {% else %}
+          <form method="post" action="{% url 'routine_toggle' row.task.pk %}">{% csrf_token %}<input name="period" value="{{ row.task.period_start|date:'Y-m-d' }}" type="hidden"><button class="button routine-ok" type="submit" aria-label="Marcar OK: {{ row.task.title }}">OK</button></form>
+          {% endif %}
+        </li>
+        {% empty %}<li class="routine-column-empty">Nenhuma rotina cadastrada.</li>{% endfor %}
+        <li class="routine-column-empty" data-routine-no-results hidden>Nenhuma rotina corresponde aos filtros.</li>
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% for group in groups %}{% for row in group.rows %}
+<dialog class="person-dialog routine-dialog" id="routine-dialog-{{ row.task.pk }}" aria-labelledby="routine-title-{{ row.task.pk }}">
+  <div class="dialog-header"><div><span class="eyebrow">{{ row.task.get_frequency_display }}</span><h2 id="routine-title-{{ row.task.pk }}">{{ row.task.title }}</h2><p>Período atual: {{ group.period }}</p></div><button type="button" class="icon-button" data-close-dialog aria-label="Fechar detalhes" title="Fechar" autofocus>{% icon 'close' %}</button></div>
+  <div class="dialog-body">
+    {% if row.task.frequency == 'weekly' %}<p class="muted">{% if row.task.scheduled_date %}Dia da semana: {{ row.task.scheduled_date|date:'l'|capfirst }}{% else %}Sem dia definido{% endif %}</p>{% endif %}
+    {% if row.task.frequency == 'monthly' or row.task.frequency == 'annual' %}<p class="muted">{% if row.task.scheduled_on %}{% if row.task.frequency == 'monthly' %}Todo dia {{ row.task.scheduled_on.day }}{% else %}Todo ano em {{ row.task.scheduled_on|date:'d/m' }}{% endif %}{% else %}Sem data definida{% endif %}</p>{% endif %}
+    <h3>Instruções</h3><p class="routine-instructions">{{ row.task.description|default:'Sem instruções adicionais.'|linebreaksbr }}</p>
+    {% if row.completion %}<div class="completion-info"><span class="task-check checked">✓</span><div><strong>Concluída neste período</strong><small>{{ row.completion.completed_by.get_full_name|default:row.completion.completed_by.username }} · {{ row.completion.completed_at|date:'d/m/Y H:i' }}</small></div></div>{% else %}<p class="notice">Pendente neste período. Confirme a execução pelo botão OK na lista.</p>{% endif %}
+  </div>
+  <div class="dialog-actions">
+    {% if row.completion %}
+      {% if user.is_superuser or row.completion.completed_by_id == user.pk %}<form method="post" action="{% url 'routine_toggle' row.task.pk %}" data-confirm="Desfazer o OK deste período? A correção ficará na auditoria.">{% csrf_token %}<input name="action" value="undo" type="hidden"><input name="period" value="{{ row.task.period_start|date:'Y-m-d' }}" type="hidden"><button class="button secondary" type="submit">Desfazer OK</button></form>{% endif %}
+    {% endif %}
+    <a class="button secondary" href="{% url 'routine_edit' row.task.pk %}">Editar rotina</a>
+  </div>
+</dialog>
+{% endfor %}{% endfor %}
+{% if inactive and user.is_superuser %}<div class="notice">Rotinas desativadas: {% for task in inactive %}<a href="{% url 'routine_edit' task.pk %}">{{ task.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+{% include 'routine_history.html' %}
+{% endblock %}

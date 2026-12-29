@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}{{ article.title }}{% endblock %}{% block content %}
+<div class="page-heading"><div><h1>{{ article.title }}</h1><p>{{ article.category }} · Atualizado em {{ article.updated_at|date:'d/m/Y H:i' }}</p></div><div class="heading-actions"><a class="button secondary" href="{% url 'local_article_edit' article.pk %}">Editar</a><a class="button secondary" href="{% url 'local_knowledge' %}">Voltar</a></div></div>
+<section class="surface edit-form">{{ article.body|linebreaks }}</section>
+{% endblock %}

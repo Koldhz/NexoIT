@@ -1,0 +1,57 @@
+{% load panel_icons %}
+<form method="post" class="surface edit-form inventory-edit-form" data-editor-form>
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}">
+  {{ form.non_field_errors }}
+  <div class="form-grid inventory-person-fields">
+    {% for field in form %}
+    {% if field.name == 'card_color' %}
+    <fieldset class="card-color-field">
+      <legend>{{ field.label }}</legend>
+      <div class="card-color-options">
+        {% for option in field %}
+        <label class="card-color-choice">
+          {{ option.tag }}
+          <span class="card-color-swatch card-color-swatch--{{ option.data.value|default:'none' }}" aria-hidden="true"></span>
+          <span class="card-color-name">{{ option.choice_label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {{ field.errors }}
+    </fieldset>
+    {% else %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    {% if not person.pk %}<button class="button secondary" type="submit" name="add_computer">Salvar e cadastrar computador</button>{% endif %}
+    <button class="button" type="submit">Salvar pessoa</button>
+  </div>
+</form>
+{% if person.pk %}
+<section class="inventory-management">
+  <div class="inventory-equipment-section">
+    <h3>Equipamentos</h3>
+    <a class="button secondary" data-inventory-editor href="{% url 'inventory_equipment_new' person.pk %}">+ Computador</a>
+  </div>
+  {% for equipment in person.equipment.all %}
+  <div class="inventory-management-row">
+    <span><strong>{{ equipment.description }}</strong><small>{{ equipment.inventory_label }}</small></span>
+    <a class="button secondary" data-inventory-editor href="{% url 'inventory_equipment_edit' equipment.pk %}">{% icon 'edit' %} Editar</a>
+  </div>
+  {% empty %}
+    <p class="muted">Nenhum equipamento cadastrado.</p>
+  {% endfor %}
+</section>
+{% endif %}
+{% if person.pk and perms.panel.delete_person %}
+<form method="post" action="{% url 'person_delete' person.pk %}" class="danger-zone" data-confirm="Excluir esta pessoa e todos os equipamentos ainda vinculados?">
+  {% csrf_token %}
+  <button class="button danger" type="submit">Excluir pessoa</button>
+</form>
+{% endif %}
+

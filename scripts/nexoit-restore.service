@@ -1,0 +1,10 @@
+[Unit]
+Description=NexoIT - executor restrito de manutencao
+After=docker.service nexoit.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/nexoit
+ExecStart=/bin/bash /opt/nexoit/scripts/restore_dispatch.sh
+TimeoutStartSec=1800

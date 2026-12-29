@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Separar peças{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ESTOQUE E PATRIMÔNIO</span><h1>Separar peças</h1></div></div>
+<form method="post" class="surface edit-form narrow">
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}">
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <h2>{{ item.description }}</h2>
+  <p>As peças abaixo entrarão no estoque como itens avulsos. O PC e seu patrimônio continuarão registrados como Desmontado.</p>
+  <ul class="pc-component-details">
+    {% for part in item.component_details %}<li><strong>{{ part.label }} ×{{ part.quantity }}</strong><span>{{ part.family }} {{ part.model }} {{ part.capacity }}</span></li>{% endfor %}
+  </ul>
+  <div class="form-actions"><a class="button secondary" href="{% url 'stock' %}">Cancelar</a><button class="button" type="submit">Confirmar separação</button></div>
+</form>
+{% endblock %}

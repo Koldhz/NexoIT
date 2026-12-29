@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Identidade visual{% endblock %}{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ADMINISTRAÇÃO</span><h1>Identidade visual</h1><p>Escolha uma logo ou um ícone com texto para a marca do painel.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="surface edit-form narrow">{% csrf_token %}
+<div class="brand-preview"><a class="brand" href="{% url 'dashboard' %}">{% include 'brand.html' %}</a></div>
+{{ form.non_field_errors }}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endfor %}<div class="form-actions"><button class="button" type="submit">Salvar identidade</button></div></form>{% endblock %}

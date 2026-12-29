@@ -1,0 +1,85 @@
+name: nexo-it
+services:
+  panel-web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DEBUG: "false"
+      NEXOIT_LOCAL_TEST: "false"
+      NEXOIT_TRUST_CADDY: "true"
+      DATA_DIR: /app/data
+      RCLONE_CONFIG: /app/data/rclone.conf
+    volumes:
+      - panel_data:/app/data
+      - panel_static:/app/staticfiles
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, scripts/healthcheck.py]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks: [backend]
+  panel-sync:
+    build: .
+    restart: unless-stopped
+    command: [python, scripts/sync_loop.py]
+    env_file: .env
+    environment:
+      DEBUG: "false"
+      NEXOIT_LOCAL_TEST: "false"
+      DATA_DIR: /app/data
+      RCLONE_CONFIG: /app/data/rclone.conf
+    depends_on:
+      panel-web:
+        condition: service_healthy
+    volumes:
+      - panel_data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [backend]
+  proxy:
+    build:
+      context: .
+      target: proxy
+    restart: unless-stopped
+    environment:
+      PANEL_HOST: ${PANEL_HOST:-localhost}
+      PANEL_PORT: ${PANEL_PORT:-9443}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${PANEL_PORT:-9443}:${PANEL_PORT:-9443}"
+    depends_on:
+      panel-web:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./${CADDY_CONFIG:-Caddyfile}
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - panel_static:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    networks: [backend]
+networks:
+  backend:
+volumes:
+  panel_data:
+  panel_static:
+  caddy_data:
+  caddy_config:

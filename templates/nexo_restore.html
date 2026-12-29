@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Restaurar backup{% endblock %}{% block breadcrumb %}Backups / Restaurar{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Restaurar backup</h1><p>Recupere os dados do NexoIT a partir de uma cópia criptografada.</p></div><a class="button secondary" href="{% url 'backups' %}">Voltar aos backups</a></div>
+{% if review_required %}<section class="surface edit-form"><h2>Revise as integrações restauradas</h2><p>Os conectores externos e cópias em nuvem estão pausados. Confira o osTicket, monitoramento, SharePoint e autorizações de backup antes de reativá-los nesta VM.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="resume"><label><input type="checkbox" name="review" value="yes" required> Revisei as integrações; esta instância pode sincronizar.</label><div class="form-actions"><button class="button secondary">Reativar integrações</button></div></form></section>{% endif %}
+{% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+<div class="restore-layout">
+<section class="surface restore-card">
+  <h2>1. Selecionar e validar</h2>
+  <p>Use o arquivo .nexobak baixado pelo Histórico. Nesta mesma instalação a chave é opcional; em outra VM, envie a chave original que você guardou.</p>
+  {% if state.status == 'queued' or state.status == 'running' %}<p class="notice">Uma restauração está em andamento. Aguarde sua conclusão.</p>
+  {% elif state.status == 'validated' %}<p class="notice">O arquivo já foi validado. Confirme ou cancele a solicitação antes de selecionar outro.</p>
+  {% elif executor_ready %}<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="stage">{{ form.non_field_errors }}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<button class="button">Validar backup</button></form>
+  {% else %}<p class="notice error">Executor de restauração indisponível. A implantação Linux RC8 com HTTPS e serviço de restauração ativo é necessária.</p>{% endif %}
+  <details class="restore-help help-disclosure">{% include 'help_summary.html' with guide_title='Onde obter a chave original?' guide_icon='key' %}<div class="help-body"><p><a class="button secondary" href="{% url 'backup_recovery_key' %}">Baixar chave desta instalação</a></p><p>Se a origem foi perdida, use a chave previamente exportada, nunca a chave da nova instalação.</p><p>No servidor de origem, execute por SSH o comando abaixo e guarde o arquivo separado do backup. Nunca compartilhe a chave.</p><pre>sudo bash -c 'umask 077; sed -n "s/^SECRET_KEY=//p" /opt/nexoit/.env > /root/nexoit-recovery.key'</pre></div></details>
+</section>
+<section class="surface restore-card">
+  <h2>2. Confirmar restauração</h2>
+  {% if state.status == 'validated' %}
+    <span class="badge healthy">Arquivo validado</span>
+    <dl class="restore-meta"><dt>Arquivo</dt><dd>{{ state.name }}</dd><dt>Tamanho</dt><dd>{{ state.size|filesizeformat }}</dd><dt>Validação</dt><dd>Chave, integridade SQLite e administrador conferidos</dd></dl>
+    <p class="notice error">Esta ação substituirá os dados atuais. O sistema fará backup do destino antes de parar os serviços. Após a restauração, entre com a senha e o MFA da origem.</p>
+    {% if can_confirm %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="job_id" value="{{ state.id }}"><div class="field"><label for="restore-password">Confirme a senha atual</label><input id="restore-password" name="password" type="password" autocomplete="current-password" required></div><div class="field"><label for="restore-confirmation">Digite RESTAURAR</label><input id="restore-confirmation" name="confirmation" required autocomplete="off"></div><div class="restore-form-actions"><button class="button secondary" type="submit" form="restore-cancel-form">Cancelar</button><button class="button confirm-danger" {% if not executor_ready %}disabled{% endif %}>Restaurar backup</button></div></form><form method="post" id="restore-cancel-form" class="restore-cancel">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="job_id" value="{{ state.id }}"></form>{% else %}<p>Somente a conta que validou o arquivo pode confirmar.</p>{% endif %}
+  {% else %}<p>Valide um backup para liberar a confirmação. Nenhum dado será alterado durante a primeira etapa.</p>{% endif %}
+</section>
+</div>
+<section class="surface restore-card" data-live-region="restore-state" {% if state.status == 'queued' or state.status == 'running' %}data-auto-refresh data-refresh-interval="5000"{% endif %}>
+  <h2>Última solicitação</h2>
+  {% if state.status == 'queued' %}<span class="badge warning">Na fila</span><p>O executor iniciará a restauração em instantes.</p>
+  {% elif state.status == 'running' %}<span class="badge warning">Restaurando</span><p>O painel ficará temporariamente indisponível. Aguarde alguns minutos e acesse novamente; use a conta da origem.</p>
+  {% elif state.status == 'success' %}<span class="badge healthy">Sucesso</span><p>Banco restaurado. O backup anterior foi preservado no servidor.</p>
+  {% elif state.status == 'failed' %}<span class="badge expired">Falha — {{ state.error }}</span><p>Consulte o administrador da VM. O backup anterior é preservado quando a aplicação é iniciada.</p>
+  {% elif state.status == 'cancelled' %}<span class="badge">Cancelada</span>
+  {% elif state.status == 'expired' %}<span class="badge warning">Validação expirada</span><p>Selecione os arquivos novamente.</p>
+  {% elif state.status == 'validated' %}<span class="badge healthy">Aguardando confirmação</span>
+  {% else %}<p>Nenhuma solicitação registrada.</p>{% endif %}
+</section><p data-refresh-status class="muted" role="status"></p>
+{% endblock %}

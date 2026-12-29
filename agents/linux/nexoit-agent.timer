@@ -1,0 +1,8 @@
+[Unit]
+Description=NexoIT - envia inventário a cada 15 minutos
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Unit=nexoit-agent.service
+[Install]
+WantedBy=timers.target

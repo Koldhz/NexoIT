@@ -1,0 +1,15 @@
+{% load panel_icons %}
+<section data-editor-content>
+  <div class="{% if popup %}dialog-header{% else %}page-heading{% endif %}">
+    <div><h1 id="inventory-editor-title">{{ title }}</h1>{% if item %}<p>{{ item.person.name }}{% if item.pk %} · {{ item.inventory_label }}{% endif %}</p>{% endif %}</div>
+    {% if popup %}
+      <button type="button" class="icon-button" data-editor-close aria-label="Fechar edição">{% icon 'close' %}</button>
+    {% else %}
+      <a class="button secondary" href="{% url 'inventory' %}">{% icon 'arrow-left' %} Voltar ao inventário</a>
+    {% endif %}
+  </div>
+  <div class="{% if popup %}dialog-body{% endif %}">
+    {% if popup %}{% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}{% endif %}
+    {% include editor_content %}
+  </div>
+</section>

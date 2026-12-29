@@ -1,0 +1,11 @@
+<fieldset class="pc-components" data-pc-components data-max-components="{{ max_components }}" id="{{ widget.attrs.id }}">
+  <legend>Peças do PC</legend>
+  <p class="field-help">Use uma linha por peça ou grupo de peças iguais. Digite o modelo do processador, da memória ou do SSD para preencher a tecnologia quando o painel a reconhecer. A capacidade é por unidade.</p>
+  <input type="hidden" name="{{ widget.name }}_present" value="1">
+  <div data-component-rows>
+    {% for row in rows %}{% include 'panel/widgets/component_row.html' with index=forloop.counter0 %}{% endfor %}
+  </div>
+  <template data-component-template>{% include 'panel/widgets/component_row.html' with index='__component__' row=None %}</template>
+  <button type="button" class="button secondary" data-add-component hidden>+ Adicionar peça</button>
+  <small class="field-help" data-component-status role="status" aria-live="polite"></small>
+</fieldset>

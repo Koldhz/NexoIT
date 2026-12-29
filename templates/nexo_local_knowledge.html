@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Base de conhecimento{% endblock %}{% block content %}
+<div class="page-heading"><div><h1>Base de conhecimento</h1><p>Crie, edite e consulte procedimentos e soluções da sua equipe, salvos no NexoIT.</p></div><a class="button" href="{% url 'local_article_new' %}">+ Novo artigo</a></div>
+<form class="search-line" method="get"><div class="search-field search-field-wide"><label for="q">Buscar</label><input id="q" name="q" value="{{ query }}" placeholder="Título, conteúdo ou categoria"></div><button class="button secondary">Buscar</button></form>
+<div class="resource-grid">{% for item in items %}<a class="surface resource-card resource-main" href="{% url 'local_article' item.pk %}"><span class="pill">{{ item.category }}</span><h2>{{ item.title }}</h2><p>{{ item.body|truncatechars:160 }}</p><small>{{ item.updated_at|date:'d/m/Y H:i' }}</small></a>{% empty %}<div class="surface empty">Nenhum artigo encontrado.</div>{% endfor %}</div>{% include 'pagination.html' with page=items %}
+{% endblock %}

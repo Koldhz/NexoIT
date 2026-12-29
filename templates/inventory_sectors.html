@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load panel_icons %}
+{% block title %}Setores do inventário{% endblock %}
+{% block content %}
+<section class="sector-directory" aria-labelledby="sector-directory-title">
+  <a class="button secondary sector-back" href="{% url 'inventory' %}">{% icon 'arrow-left' %} Voltar ao inventário</a>
+  <div class="page-heading sector-heading">
+    <h1 id="sector-directory-title">Setores do inventário</h1>
+    <a class="button" href="{% url 'inventory_sector_new' %}"><span aria-hidden="true">+</span> Adicionar setor</a>
+  </div>
+  {% if sectors %}
+  <ul class="sector-grid" role="list">
+    {% for sector in sectors %}
+    <li class="surface sector-tile">
+      <div class="sector-tile-content">
+        <span class="sector-status {% if sector.active %}sector-status-active{% endif %}">{{ sector.active|yesno:'Ativo,Inativo' }}</span>
+        <h2>{{ sector.name }}</h2>
+        <p class="sector-members">{% icon 'users' %} {{ sector.person_count }} colaborador{{ sector.person_count|pluralize:",es" }}</p>
+      </div>
+      <div class="sector-tile-actions">
+        <a class="button secondary" href="{% url 'inventory_sector_edit' sector.pk %}" aria-label="Editar {{ sector.name }}">{% icon 'edit' %} Editar</a>
+        {% if not sector.person_count %}
+        <form method="post" action="{% url 'inventory_sector_delete' sector.pk %}" data-confirm="Excluir este setor?">
+          {% csrf_token %}
+          <button type="submit" class="button danger" aria-label="Excluir {{ sector.name }}">{% icon 'trash' %} Excluir</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="surface sector-empty">Nenhum setor cadastrado.</p>
+  {% endif %}
+</section>
+{% endblock %}

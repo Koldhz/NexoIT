@@ -1,0 +1,4 @@
+Windows 7: https://github.com/homarr-labs/dashboard-icons/blob/main/png/windows-7.png
+Windows 10, Windows 11, Linux, Debian and Ubuntu: https://github.com/devicons/devicon/tree/v2.16.0/icons
+Linux Mint: https://cdn.jsdelivr.net/npm/simple-icons@14.0.0/icons/linuxmint.svg
+Brand marks belong to their respective owners.

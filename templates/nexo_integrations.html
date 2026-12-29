@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load panel_icons %}
+{% block title %}Integrações{% endblock %}
+{% block breadcrumb %}Integrações e agentes{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>Integrações e agentes</h1>
+    <p>Conecte serviços externos ou utilize os recursos opcionais de integração do próprio NexoIT.</p>
+  </div>
+</div>
+
+{% if local_mode %}<p class="notice">Modo local: nenhuma integração externa é herdada de outra instalação. Somente os conectores que você configurar serão ativados.</p>{% endif %}
+
+<div class="integration-sections">
+  <section class="surface edit-form integration-domain-card">
+    <div><h2>Endereço e domínio</h2>
+    <p>Configure o endereço público do NexoIT e o certificado HTTPS pela área dedicada.</p></div>
+    <a class="button secondary" href="{% url 'domain_settings' %}">{% icon 'globe' %} Configurar domínio</a>
+  </section>
+
+  <section class="surface table-wrap">
+    <div class="section-heading"><h2>Conectores externos</h2></div>
+    <table>
+      <thead><tr><th>Serviço</th><th>Configuração</th><th>Último sucesso</th><th>Ações</th></tr></thead>
+      <tbody>
+        {% for name,kind,configured,sync in services %}
+        <tr>
+          <td>{{ name }}</td>
+          <td>{% if configured %}Configurado{% else %}Não configurado{% endif %}</td>
+          <td>{{ sync.last_success|date:'d/m/Y H:i'|default:'Sem registro' }}{% if sync.error %}<small class="text-danger">{{ sync.error }}</small>{% endif %}</td>
+          <td><a class="button secondary" href="{% url 'connector_config' kind %}">Configurar</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="surface table-wrap">
+    <div class="section-heading">
+      <div><h2>API REST v1 · opcional</h2><p>Consulte dados do NexoIT em ferramentas externas, relatórios ou scripts. A API é própria e somente leitura.</p></div>
+      <a class="button" href="{% url 'integration_new' %}">{% icon 'plus' %} Gerar token da API</a>
+    </div>
+    <div class="integration-help">
+      <details class="help-disclosure">
+        {% include 'help_summary.html' with guide_title='Como utilizar a API?' %}
+        <div class="help-body">
+          <ol class="help-steps">
+            <li>Clique em Gerar token da API e selecione apenas os escopos de leitura necessários.</li>
+            <li>Envie o token pelo cabeçalho de autorização usando HTTPS.</li>
+          </ol>
+          <pre class="help-command"><code>Authorization: Bearer SEU_TOKEN</code></pre>
+          <h3>Endpoints disponíveis</h3>
+          <dl class="help-endpoints">
+            <div><dt><code>GET /api/v1/summary/</code></dt><dd>Indicadores agregados</dd></div>
+            <div><dt><code>GET /api/v1/assets/</code></dt><dd>Ativos cadastrados</dd></div>
+            <div><dt><code>GET /api/v1/devices/</code></dt><dd>Dispositivos autorizados</dd></div>
+          </dl>
+          <p class="help-footnote">{% icon 'shield' %} Guarde o token em local seguro. Não o compartilhe.</p>
+        </div>
+      </details>
+    </div>
+    <table>
+      <thead><tr><th>Nome</th><th>Escopos</th><th>Validade</th><th>Situação</th><th>Ações</th></tr></thead>
+      <tbody>
+        {% for item in tokens %}
+        <tr>
+          <td>{{ item.name }}</td><td>{{ item.scopes|join:', ' }}</td><td>{{ item.expires_at|date:'d/m/Y H:i' }}</td>
+          <td>{% if not item.active %}Revogada{% elif item.expires_at <= now %}Expirada{% else %}Ativa{% endif %}</td>
+          <td><div class="action-icons">
+            <a class="button secondary" href="{% url 'integration_rotate' item.pk %}">Rotacionar</a>
+            {% if item.active %}<form method="post" data-confirm="Revogar esta credencial?" action="{% url 'integration_revoke' item.pk %}">{% csrf_token %}<button class="button danger">Revogar</button></form>{% endif %}
+          </div></td>
+        </tr>
+        {% empty %}<tr><td colspan="5">Nenhuma credencial emitida.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="surface table-wrap">
+    <div class="section-heading">
+      <div><h2>Agentes de inventário · opcional</h2><p>O coletor próprio do NexoIT envia informações de hardware de PCs Windows ou Linux, sem sobrescrever o inventário manual.</p></div>
+      <a class="button" href="{% url 'agent_new' %}">{% icon 'plus' %} Cadastrar agente / gerar token</a>
+    </div>
+    <div class="integration-help">
+      <div class="agent-downloads">
+        <div><h3>Instaladores</h3><p>Escolha o sistema operacional do dispositivo.</p></div>
+        <div class="agent-download-actions">
+          <a class="button secondary" href="{% url 'agent_installer' 'windows' %}">{% icon 'download' %} Windows (.exe)</a>
+          <a class="button secondary" href="{% url 'agent_installer' 'linux' %}">{% icon 'download' %} Linux (.deb)</a>
+        </div>
+      </div>
+      <details class="help-disclosure">
+        {% include 'help_summary.html' with guide_title='Como instalar o agente?' %}
+        <div class="help-body">
+          <p class="help-intro">Primeiro, clique em <strong>Cadastrar agente / gerar token</strong>, informe o nome do computador e copie o código de instalação gerado (endereço, token e CA da instância).</p>
+          <div class="help-platforms">
+            <section class="help-platform">
+              <h3>{% icon 'monitor' %} Windows</h3>
+              <ol class="help-steps">
+                <li>Baixe o instalador e execute como administrador.</li>
+                <li>Cole o código de instalação.</li>
+                <li>Conclua a instalação. O agente valida o certificado da instância sem alterar o repositório de certificados do Windows.</li>
+              </ol>
+            </section>
+            <section class="help-platform">
+              <h3>{% icon 'terminal' %} Linux · Debian, Ubuntu e Mint</h3>
+              <ol class="help-steps">
+                <li>Baixe e abra o pacote .deb com o gerenciador de aplicativos. Alternativa no terminal:</li>
+              </ol>
+              <pre class="help-command"><code>sudo apt install ./nexoit-agent_1.0.6_all.deb</code></pre>
+              <ol class="help-steps" start="2"><li>O configurador tenta abrir automaticamente após instalar. Se não abrir, procure NexoIT - Configurar agente no menu. Cole o código e confirme a autorização. Em servidores sem interface gráfica, use:</li></ol>
+              <pre class="help-command"><code>sudo nexoit-agent-configure</code></pre>
+            </section>
+          </div>
+          <p class="help-footnote">{% icon 'check' %} A primeira coleta é feita ao concluir a configuração; os próximos envios ocorrem a cada 15 minutos. Consulte o último envio em <a href="{% url 'devices' %}">Dispositivos</a>.</p>
+          <p class="help-alternative">O agente não executa comandos remotos. <a href="{% url 'agent_download' %}">Baixar script Python alternativo</a>.</p>
+        </div>
+      </details>
+    </div>
+    <table>
+      <thead><tr><th>Identificação</th><th>Último envio</th><th>Ações</th></tr></thead>
+      <tbody>
+        {% for item in devices %}
+        <tr>
+          <td>{{ item.name }}{% if not item.active %} (revogado){% endif %}</td>
+          <td>{{ item.last_seen|date:'d/m/Y H:i'|default:'Sem envio' }}</td>
+          <td><div class="action-icons">
+            <a class="button secondary" href="{% url 'agent_rotate' item.pk %}">{% icon 'key' %} Gerar novo token</a>
+            {% if item.active %}<form method="post" data-confirm="Revogar este agente?" action="{% url 'agent_revoke' item.pk %}">{% csrf_token %}<button class="button secondary">Revogar</button></form>{% endif %}<form method="post" data-confirm="Excluir este dispositivo e invalidar seu token?" action="{% url 'agent_delete' item.pk %}">{% csrf_token %}<button type="submit" class="button danger">{% icon 'trash' %} Excluir</button></form>
+          </div></td>
+        </tr>
+        {% empty %}<tr><td colspan="3">Nenhum agente cadastrado. <a href="{% url 'agent_new' %}">Cadastre o primeiro e gere o token.</a></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

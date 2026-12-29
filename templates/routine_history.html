@@ -1,0 +1,39 @@
+<section class="surface history" id="historico-rotinas">
+  <div class="section-heading"><div><h2>Logs das rotinas</h2><p>{% if history_view == 'executions' %}Execuções mais recentes primeiro, agrupadas por ano, mês e dia. Horários de Brasília.{% else %}Consulte os períodos concluídos, pendentes, não realizados e cancelados.{% endif %}</p></div><span class="pill">{{ history.paginator.count }} registro{{ history.paginator.count|pluralize }}</span></div>
+  <nav class="routine-history-tabs card-body" aria-label="Tipo de histórico">
+    <a class="button {% if history_view == 'periods' %}secondary{% endif %}" href="?view=executions#historico-rotinas" {% if history_view == 'executions' %}aria-current="page"{% endif %}>Execuções</a>
+    <a class="button {% if history_view == 'executions' %}secondary{% endif %}" href="?view=periods#historico-rotinas" {% if history_view == 'periods' %}aria-current="page"{% endif %}>Períodos e pendências</a>
+  </nav>
+  <div class="card-body">
+    {% if history_view == 'periods' and audit_since %}<p class="muted">Auditoria de pendências a partir de {{ audit_since|date:'d/m/Y' }}. Execuções anteriores foram preservadas; ausência de registro anterior não comprova falta de execução.</p>{% endif %}
+    <form method="get" action="#historico-rotinas" class="search-line routine-history-filters">
+      <input type="hidden" name="view" value="{{ history_view }}">
+      {% if history_view == 'executions' %}
+      <div class="search-field"><label for="history-year">Ano da execução</label><select id="history-year" name="year"><option value="">Todos os anos</option>{% for year in execution_years %}<option value="{{ year.year }}" {% if execution_filters.year == year.year %}selected{% endif %}>{{ year.year }}</option>{% endfor %}</select></div>
+      <div class="search-field"><label for="history-month">Mês</label><select id="history-month" name="month"><option value="">Todos os meses</option>{% for month in months %}<option value="{{ month }}" {% if execution_filters.month == month %}selected{% endif %}>{{ month|stringformat:'02d' }}</option>{% endfor %}</select></div>
+      <div class="search-field"><label for="history-day">Dia</label><select id="history-day" name="day"><option value="">Todos os dias</option>{% for day in days %}<option value="{{ day }}" {% if execution_filters.day == day %}selected{% endif %}>{{ day|stringformat:'02d' }}</option>{% endfor %}</select></div>
+      {% else %}
+      <div class="search-field"><label for="history-date">Dia de referência</label><input id="history-date" type="date" name="date" value="{{ selected_date }}"></div>
+      {% endif %}
+      <div class="search-field"><label for="history-frequency">Frequência</label><select id="history-frequency" name="frequency"><option value="">Todas</option>{% for key,label in frequencies %}<option value="{{ key }}" {% if history_frequency == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      {% if history_view == 'periods' %}<div class="search-field"><label for="history-status">Situação</label><select id="history-status" name="status"><option value="">Todas</option><option value="done" {% if history_status == 'done' %}selected{% endif %}>Concluída</option><option value="missed" {% if history_status == 'missed' %}selected{% endif %}>Não realizada</option><option value="pending" {% if history_status == 'pending' %}selected{% endif %}>Pendente no período</option><option value="cancelled" {% if history_status == 'cancelled' %}selected{% endif %}>Cancelada</option></select></div>{% endif %}
+      <button class="button secondary" type="submit">Filtrar</button><a href="?view={{ history_view }}#historico-rotinas">Limpar</a>
+    </form>
+    <small class="muted">{% if history_view == 'executions' %}Filtre pela data em que o OK foi registrado. O período da tarefa aparece separadamente em cada linha.{% else %}O dia de referência mostra também a semana, o mês e o ano que contêm essa data.{% endif %}</small>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Tarefa / frequência</th><th>Período</th><th>Situação</th><th>Execução / cancelamento</th><th>Responsável pelo registro</th></tr></thead><tbody>
+    {% for item in history %}
+    {% ifchanged item.log_date.year %}<tr class="history-year"><th colspan="5" scope="rowgroup">{{ item.log_date|date:'Y' }}</th></tr>{% endifchanged %}
+    {% ifchanged item.log_date.year item.log_date.month %}<tr class="history-month"><th colspan="5" scope="rowgroup">{{ item.log_date|date:'F Y'|capfirst }}</th></tr>{% endifchanged %}
+    {% ifchanged item.log_date %}<tr class="history-day"><th colspan="5" scope="rowgroup">{% if history_view == 'executions' %}Executadas em{% else %}Períodos iniciados em{% endif %} {{ item.log_date|date:'d/m/Y' }}</th></tr>{% endifchanged %}
+    <tr>
+      <td><strong>{{ item.title_snapshot }}</strong><small>{{ item.get_frequency_snapshot_display }}{% if item.legacy_execution %} · execução anterior à auditoria de pendências{% endif %}</small></td>
+      <td>{{ item.period_start|date:'d/m/Y' }}{% if item.period_end != item.period_start %}<small>até {{ item.period_end|date:'d/m/Y' }}</small>{% endif %}</td>
+      <td><span class="badge routine-status-{{ item.status }}">{{ item.status_label }}</span></td>
+      <td>{% if item.completion %}{{ item.completion.completed_at|date:'d/m/Y H:i' }}{% elif item.cancelled_at %}{{ item.cancelled_at|date:'d/m/Y H:i' }}<small>Rotina desativada neste período</small>{% elif item.status == 'missed' %}Sem OK até o encerramento{% else %}Prazo até {{ item.period_end|date:'d/m/Y' }}{% endif %}</td>
+      <td>{% if item.completion %}{{ item.completion.completed_by.get_full_name|default:item.completion.completed_by.username }}{% elif item.cancelled_by %}{{ item.cancelled_by.get_full_name|default:item.cancelled_by.username }}{% else %}Sem execução registrada{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="5"><div class="empty compact"><p>{% if history_view == 'executions' %}Nenhuma execução registrada neste filtro. Consulte Períodos e pendências para ver tarefas sem OK.{% else %}Nenhum período registrado neste filtro. A auditoria de ausências começa na data informada acima.{% endif %}</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <nav class="pagination" aria-label="Paginação do histórico">{% if history.has_previous %}<a href="?page={{ history.previous_page_number }}&amp;{{ pagination_filters }}#historico-rotinas">Anterior</a>{% endif %}<span>Página {{ history.number }} de {{ history.paginator.num_pages }}</span>{% if history.has_next %}<a href="?page={{ history.next_page_number }}&amp;{{ pagination_filters }}#historico-rotinas">Próxima</a>{% endif %}</nav>
+</section>
+{% if corrections %}<details class="surface routine-corrections"><summary>Correções de OK · últimos 20 registros</summary><div class="table-wrap"><table><thead><tr><th>Tarefa / período</th><th>OK original</th><th>Desfeito em</th><th>Quem desfez</th></tr></thead><tbody>{% for item in corrections %}<tr><td>{{ item.title_snapshot }}<small>{{ item.period_start|date:'d/m/Y' }} · {{ item.get_frequency_snapshot_display }}</small></td><td>{{ item.completed_by.get_full_name|default:item.completed_by.username }}<small>{{ item.completed_at|date:'d/m/Y H:i' }}</small></td><td>{{ item.voided_at|date:'d/m/Y H:i' }}</td><td>{{ item.voided_by.get_full_name|default:item.voided_by.username }}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}

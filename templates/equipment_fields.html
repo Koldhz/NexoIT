@@ -1,0 +1,16 @@
+{% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+{{ item_form.non_field_errors }}
+{% for field in item_form.visible_fields %}
+<div class="field equipment-field-{{ field.name }}" data-equipment-field="{{ field.name }}">
+  {% if field.name != 'components' %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{% endif %}
+  {{ field }}
+  {% if field.name == 'components' and item_form.instance.kind == 'pc' and item_form.instance.specifications %}
+    <div class="pc-legacy">
+      {% if item_form.suggested_components %}<p>Preenchemos as peças reconhecidas no texto anterior. Confira e complete os dados antes de salvar.</p>{% endif %}
+      <details><summary>Configuração anterior preservada — consultar</summary><div>{{ item_form.instance.specifications|linebreaksbr }}</div></details>
+    </div>
+  {% endif %}
+  {% if field.help_text %}<small class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+  {{ field.errors }}
+</div>
+{% endfor %}

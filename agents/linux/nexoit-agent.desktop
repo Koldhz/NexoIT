@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NexoIT - Configurar agente
+Comment=Vincular este computador ao inventário NexoIT
+Exec=/usr/bin/nexoit-agent-gui
+Icon=nexoit-agent
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

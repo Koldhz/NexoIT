@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'inventory_equipment_return' item.pk %}" data-confirm="Devolver este equipamento ao estoque?">
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ item.updated_at.isoformat }}">
+  <button type="submit" class="equipment-move">Devolver ao estoque</button>
+</form>

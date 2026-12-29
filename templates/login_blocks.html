@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Bloqueios de login{% endblock %}
+{% block breadcrumb %}Bloqueios de login{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>Bloqueios de login</h1>
+    <p>Bloqueios temporários por usuário ou IP nas tentativas de acesso ao Painel de TI.</p>
+  </div>
+</div>
+<section class="surface table-wrap">
+  <table>
+    <thead>
+      <tr><th scope="col">Tipo</th><th scope="col">Identificação</th><th scope="col">Liberação automática</th><th scope="col">Ação</th></tr>
+    </thead>
+    <tbody>
+      {% for block in page %}
+      <tr>
+        <td>{{ block.kind_label }}</td>
+        <td>{{ block.subject_label }}<small>Referência {{ block.pk }}</small></td>
+        <td>{{ block.expires_at|date:'d/m/Y H:i:s' }}</td>
+        <td>
+          <form method="post" action="{% url 'login_unblock' block.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="window_start" value="{{ block.window_start.isoformat }}">
+            <button class="button secondary" type="submit" aria-label="Desbloquear {{ block.subject_label }}, referência {{ block.pk }}">Desbloquear</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">Nenhum bloqueio ativo no momento.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'pagination.html' %}
+</section>
+{% endblock %}

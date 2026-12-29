@@ -1,0 +1,34 @@
+{
+    skip_install_trust
+    # Clientes que acessam por IP normalmente não enviam SNI no handshake TLS.
+    default_sni {$PANEL_HOST:localhost}
+}
+{$PANEL_HOST:localhost}:{$PANEL_PORT:9443} {
+    tls internal
+    encode zstd gzip
+    @restore path /backups/restaurar/
+    request_body @restore {
+        max_size 362MiB
+    }
+    @normal not path /backups/restaurar/
+    request_body @normal {
+        max_size 2MB
+    }
+    handle /certificado.crt {
+        rewrite * /caddy/pki/authorities/local/root.crt
+        root * /data
+        header Content-Disposition "attachment; filename=NexoIT-CA.crt"
+        header Content-Type application/x-x509-ca-cert
+        file_server
+    }
+    handle_path /static/* {
+        root * /srv/static
+        file_server
+    }
+    handle {
+        reverse_proxy panel-web:8000 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}

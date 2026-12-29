@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Códigos de recuperação{% endblock %}
+{% block content %}{% include 'nexo_mfa_background.html' %}{% endblock %}
+{% block overlay %}<div class="mfa-overlay"><section class="mfa-card mfa-recovery-card" role="dialog" aria-modal="true" aria-labelledby="mfa-title"><div class="mfa-heading"><span class="mfa-symbol">{% icon 'check' %}</span><div><h1 id="mfa-title">MFA ativado</h1><p>Guarde os códigos em local seguro. Eles aparecem apenas uma vez e cada um pode ser usado uma única vez.</p></div></div><ul class="mfa-recovery-codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul><a class="button full" href="{% url 'dashboard' %}">Ir para o painel</a></section></div>{% endblock %}

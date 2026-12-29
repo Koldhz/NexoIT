@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Indicadores{% endblock %}{% block breadcrumb %}Indicadores{% endblock %}
+{% block content %}
+<p><a class="button secondary" href="{% url 'operations_report' %}">Situação operacional atual</a></p>
+<div class="page-heading"><div><span class="eyebrow">EVOLUÇÃO DA OPERAÇÃO</span><h1>Indicadores</h1><p>Resultados por período, com base no histórico registrado.</p></div></div>
+<form method="get" class="search-line">{% include 'date_range_fields.html' %}<button class="button secondary" type="submit">Consultar</button><a href="{% url 'indicators' %}">Últimos 90 dias</a></form>
+{% if valid %}
+<section class="stats" aria-label="Resultados no intervalo">
+  <div class="stat"><span>Cumprimento das rotinas</span><strong>{% if rate != None %}{{ rate|floatformat:1 }}%{% else %}—{% endif %}</strong><small>{{ done }} de {{ total }} períodos encerrados</small></div>
+  <div class="stat"><span>Períodos não realizados</span><strong>{{ missed }}</strong><small>Encerrados sem registro de OK</small></div>
+  <div class="stat"><span>Chamados abertos no intervalo</span><strong>{{ opened }}</strong><small>Pela data de abertura</small></div>
+  <div class="stat"><span>Fechamentos no intervalo</span><strong>{{ closed }}</strong><small>Pela data de fechamento disponível</small></div>
+</section>
+<section class="surface table-wrap"><table><caption class="card-body">Evolução mensal dentro do intervalo selecionado</caption><thead><tr><th scope="col">Mês</th><th scope="col">Rotinas concluídas / encerradas</th><th scope="col">Cumprimento</th><th scope="col">Chamados abertos</th><th scope="col">Fechamentos</th></tr></thead><tbody>
+{% for row in months %}<tr><th scope="row">{{ row.month|date:'m/Y' }}</th><td>{{ row.done }} / {{ row.total }}</td><td>{% if row.rate != None %}<progress max="100" value="{{ row.rate|stringformat:'f' }}" aria-label="Cumprimento em {{ row.month|date:'m/Y' }}"></progress> {{ row.rate|floatformat:1 }}%{% else %}Sem períodos encerrados{% endif %}</td><td>{{ row.opened }}</td><td>{{ row.closed }}</td></tr>{% endfor %}
+</tbody></table></section>
+<div class="surface card-body metric-methodology"><h2>Como ler os números</h2>
+<p>Rotinas: períodos com encerramento no intervalo e anterior a hoje. Cancelamentos, períodos em andamento e execuções anteriores à auditoria ficam fora do cálculo. {% if audit_since %}Histórico de pendências a partir de {{ audit_since|date:'d/m/Y' }}; cada rotina pode ter uma data de início diferente.{% endif %}</p>
+<p>Chamados: aberturas e fechamentos podem corresponder a chamados diferentes. Os números não representam o saldo da fila nem todo o histórico de reaberturas. Meses nas extremidades podem estar incompletos pelo filtro escolhido.</p>
+<p>Última importação dos chamados: {{ ticket_sync.last_success|date:'d/m/Y H:i'|default:'Ainda não realizada' }}.{% if ticket_sync.error %} Há falha de sincronização; os números refletem a última importação bem-sucedida.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

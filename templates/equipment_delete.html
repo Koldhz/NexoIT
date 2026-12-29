@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Excluir equipamento{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Excluir equipamento</h1>
+  <a class="button secondary" href="{% url back %}">{% icon 'arrow-left' %} {% if back == 'inventory' %}Voltar ao inventário{% else %}Voltar ao estoque{% endif %}</a>
+</div>
+<form method="post" class="surface edit-form narrow">
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}">
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <h2>{{ item.get_kind_display }} · {{ item.description }}</h2>
+  <p>{{ item.location }} · Quantidade: {{ item.quantity }}{% if item.asset_tag %} · Patrimônio: {{ item.asset_tag }}{% endif %}</p>
+  <p>O cadastro e os componentes deste equipamento serão excluídos. O histórico de movimentações será mantido.</p>
+  <div class="form-actions"><a class="button secondary" href="{% url back %}">Cancelar</a><button class="button confirm-danger" type="submit">Confirmar exclusão</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% load panel_icons %}
+{% block title %}Backups{% endblock %}{% block breadcrumb %}Backups{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Backups</h1><p>Configure a proteção do banco NexoIT, os destinos adicionais e acompanhe cada resultado.</p></div>{% if user.is_superuser %}<div class="heading-actions" role="group" aria-label="Ações de backup"><a class="button secondary" href="{% url 'backup_restore' %}">{% icon 'restore' %} Restaurar backup</a><a class="button secondary" href="{% url 'backup_restore_history' %}">Histórico de restaurações</a><a class="button secondary" href="{% url 'backup_recovery_key' %}">{% icon 'key' %} Chave de recuperação</a><a class="button" href="{% url 'backup_new' %}">{% icon 'plus' %} Nova rotina</a></div>{% endif %}</div>
+{% if review_required %}<div class="notice">Integrações externas pausadas após restauração. {% if user.is_superuser %}<a href="{% url 'backup_restore' %}">Revisar e reativar</a>{% endif %}</div>{% endif %}
+<div data-auto-refresh data-refresh-interval="5000" data-live-region="backup-status">
+<p class="backup-worker-state" role="status"><span class="badge {% if worker_recent %}healthy{% else %}warning{% endif %}">{% if worker_recent %}Executor ativo{% else %}Sem confirmação do executor{% endif %}</span> {% if worker.last_attempt %}Último contato: {{ worker.last_attempt|date:'d/m H:i:s' }}{% else %}Aguardando o worker de backup.{% endif %}</p>
+<div class="connector-grid">
+<section class="surface connector-card">
+    <h2>Backup local</h2><p>Snapshot do banco NexoIT com verificação de integridade, horário programado e retenção.</p>
+    {% if default_active %}<span class="badge healthy">Ativado</span>{% elif user.is_superuser %}<form method="post" action="{% url 'backup_default' %}">{% csrf_token %}<button class="button">Ativar padrão (diário às 02:00)</button></form>{% else %}<span class="badge warning">Não ativado</span>{% endif %}
+</section>
+<section class="surface connector-card">
+    <h2>Destino adicional</h2><p>Pasta de rede/NAS, disco ou conta de nuvem autorizada pelo rclone. As cópias são criptografadas.</p>
+    {% if destination %}
+        <span class="badge {% if test_sync.error or copy_sync.error %}expired{% elif test_sync.last_success %}healthy{% else %}warning{% endif %}">{% if test_sync.error %}Teste falhou{% elif copy_sync.error %}Falha na cópia{% elif test_sync.last_success %}Destino testado{% else %}Aguardando teste{% endif %}</span>
+        <small>Teste: {{ test_sync.last_success|date:'d/m/Y H:i'|default:'Sem sucesso registrado' }}</small>
+        <small>Última cópia: {{ copy_sync.last_success|date:'d/m/Y H:i'|default:'Aguardando' }}</small>
+        {% if user.is_superuser %}<small>{{ destination.destination }}</small>{% endif %}
+        {% if destination.method == 'folder' %}<small>Entrega na pasta; se sincronizada, o upload depende do cliente.</small>{% endif %}
+        {% if test_sync.error %}<p class="text-danger">{{ test_error_code }} — {{ test_sync.error }}</p>{% endif %}
+        {% if copy_sync.error %}<p class="text-danger">{{ copy_error_code }} — {{ copy_sync.error }} O snapshot local foi preservado.</p>{% endif %}
+        {% if user.is_superuser %}<form method="post" action="{% url 'backup_test' %}">{% csrf_token %}<button class="button secondary">Testar destino</button></form>{% endif %}
+    {% else %}<span class="badge warning">Sem destino adicional</span>{% endif %}
+    {% if user.is_superuser %}<a class="button secondary" href="{% url 'connector_config' 'backup' %}">Configurar destino</a>{% endif %}
+</section>
+<section class="surface connector-card">
+    <h2>Retenção e recuperação</h2><p>Limpeza automática de snapshots registrados na rotina, mantendo sempre o mais recente. Arquivos anteriores a esta versão ou de terceiros não são removidos. Para guardar uma cópia portátil, abra o Histórico e baixe o arquivo criptografado.</p>
+    {% if retention_sync.error %}<span class="badge expired">Falha na limpeza</span><p class="text-danger">{{ retention_error_code }} — {{ retention_sync.error }}</p>{% elif retention_sync.last_success %}<small>Última verificação: {{ retention_sync.last_success|date:'d/m/Y H:i' }}</small>{% endif %}
+</section>
+</div>
+<section class="surface table-wrap backup-routines-table">
+<table role="table"><thead role="rowgroup"><tr><th>Backup</th><th>Agenda / próxima execução</th><th>Última execução</th><th>Situação</th><th>Restauração testada</th><th>Ações</th></tr></thead>
+<tbody role="rowgroup">{% for job in jobs %}<tr class="backup-routine-row" role="row">
+<td role="cell" data-label="Backup"><strong>{{ job.name }}</strong><small>{{ job.target }}{% if job.auto_snapshot %} · Automático NexoIT{% endif %}</small></td>
+<td role="cell" data-label="Agenda / próxima execução">{% if job.auto_snapshot and job.schedule_mode != 'interval' %}{{ job.get_schedule_mode_display }} · {{ job.schedule_time|time:'H:i' }}{% else %}A cada {{ job.frequency_hours }}h{% endif %}{% if job.next_run %}<small>Próxima: {{ job.next_run|date:'d/m/Y H:i' }}</small>{% endif %}{% if job.auto_snapshot %}<small>Retenção: {{ job.get_retention_days_display }}</small>{% endif %}</td>
+<td role="cell" data-label="Última execução">{{ job.last_backup|date:'d/m/Y H:i'|default:'Sem registro' }}{% if job.last_size != None %}<small>Último arquivo: {{ job.last_size|filesizeformat }}</small>{% endif %}</td>
+<td role="cell" data-label="Situação"><span class="badge {{ job.status_code }}">{{ job.status_label }}</span>{% if job.last_result == 'failure' %}<small class="text-danger">{{ job.error_code }} — {{ job.last_notes }}</small>{% elif job.last_result == 'success' %}<small class="text-success">Sucesso{% if job.auto_snapshot %} · Snapshot verificado{% else %} · Registro manual{% endif %}</small>{% endif %}{% if job.run_requested_at %}<small>Solicitado {{ job.run_requested_at|date:'H:i:s' }}; atualização automática.</small>{% endif %}</td>
+<td role="cell" data-label="Restauração testada">{{ job.last_restore|date:'d/m/Y H:i'|default:'Não testada' }}{% if job.restore_result == 'success' %}<small>Sucesso</small>{% elif job.restore_result == 'failure' %}<small class="text-danger">Falha</small>{% endif %}</td>
+<td class="backup-actions-cell" role="cell" data-label="Ações"><div class="backup-actions" role="group" aria-label="Ações da rotina {{ job.name }}">{% if user.is_superuser and job.active and job.auto_snapshot %}<form method="post" action="{% url 'backup_run_now' job.pk %}">{% csrf_token %}<button class="button backup-run" {% if job.run_requested_at or job.status_label == 'Executando' %}disabled{% endif %}>{% icon 'play' %}{% if job.status_label == 'Executando' %}Executando…{% elif job.run_requested_at %}Na fila…{% else %}Executar agora{% endif %}</button></form>{% endif %}<a class="button secondary backup-history-action" href="{% url 'backup_history' job.pk %}">{% icon 'history' %} Histórico</a>{% if job.active %}<a class="button secondary" href="{% url 'backup_record' job.pk %}">{% icon 'audit' %} Registrar</a>{% endif %}{% if user.is_superuser %}<a class="button secondary" href="{% url 'backup_edit' job.pk %}">{% icon 'edit' %} Editar</a>{% endif %}</div></td>
+</tr>{% empty %}<tr><td colspan="6"><div class="empty"><h3>Nenhum backup configurado</h3><p>Ative o backup padrão ou cadastre outra rotina de acompanhamento.</p></div></td></tr>{% endfor %}</tbody></table>
+{% include 'pagination.html' with page=jobs %}</section></div><p class="muted refresh-status" data-refresh-status role="status"></p>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load pc_catalog panel_icons %}{% block title %}{{ title }}{% endblock %}{% block content %}{% processor_catalog %}
+<div class="page-heading"><div><span class="eyebrow">ESTOQUE E PATRIMÔNIO</span><h1>{{ title }}</h1><p>Cadastre um computador ou uma peça de estoque.</p></div><a class="button secondary" href="{% url 'stock' %}">{% icon 'arrow-left' %} Voltar ao estoque</a></div>
+<form method="post" class="surface edit-form">
+{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}">
+
+<div class="form-grid equipment-editor" data-equipment-editor>{% include 'equipment_fields.html' with item_form=form %}</div>
+<div class="form-actions"><a class="button secondary" href="{% url 'stock' %}">Cancelar</a><button class="button" type="submit">Salvar equipamento</button></div>
+<p class="muted">Depois de salvar, use Movimentar para entregar o equipamento a uma pessoa.</p>
+</form>{% endblock %}

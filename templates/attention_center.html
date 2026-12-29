@@ -1,0 +1,21 @@
+<section class="surface attention-center" aria-labelledby="attention-heading">
+  <div class="section-heading"><div><h2 id="attention-heading">Central de atenção</h2><p>Pendências para acompanhar agora.</p></div><a href="{% url 'indicators' %}">Ver indicadores por período</a></div>
+  <div class="attention-grid">
+    <section><h3><a href="{% url 'routines' %}?pending=1">Rotinas pendentes <span class="pill">{{ pending_count }}</span></a></h3>
+      <ul>{% for row in attention_routines %}<li><a href="{% url 'routines' %}?pending=1#routine-{{ row.task.frequency }}">{{ row.task.title }}</a><small>{{ row.task.get_frequency_display }}{% if row.task.scheduled_date %} · prevista {{ row.task.scheduled_date|date:'d/m' }}{% endif %}</small></li>{% empty %}<li class="muted">Nenhuma pendência no período atual.</li>{% endfor %}</ul>
+    </section>
+    <section><h3><a href="{% url 'tickets' %}?state=open&amp;sla=overdue">Chamados atrasados <span class="pill">{{ sla.counts.overdue }}</span></a></h3>
+      <p><a href="{% url 'tickets' %}?state=open&amp;sla=warning">{{ sla.counts.warning }} perto do prazo</a></p>
+      <ul>{% for ticket in sla.attention|slice:':5' %}<li><a href="{% url 'tickets' %}?q={{ ticket.number|urlencode }}">#{{ ticket.number }} · {{ ticket.subject }}</a><small>{{ ticket.sla_label }} · {{ ticket.assigned_to|default:'Sem responsável' }}</small></li>{% empty %}<li class="muted">Nenhum prazo crítico confirmado.</li>{% endfor %}</ul>
+      {% if sla.counts.unknown %}<p class="notice">{{ sla.counts.unknown }} chamados sem SLA confirmado.</p>{% endif %}
+    </section>
+    <section><h3><a href="{% url 'services' %}?state=expired">Serviços em atenção <span class="pill">{{ alerts|length }}</span></a></h3>
+      <p><a href="{% url 'services' %}?state=expired">Vencidos</a> · <a href="{% url 'services' %}?state=warning">Próximos do vencimento</a></p>
+      <ul>{% for service in alerts|slice:':5' %}<li><a href="{% url 'service_edit' service.pk %}">{{ service.name }}</a><small>{{ service.status_label }} · {{ service.expires_on|date:'d/m/Y' }}</small></li>{% empty %}<li class="muted">Nenhum vencimento em atenção.</li>{% endfor %}</ul>
+    </section>
+    <section><h3><a href="{% url 'monitoring' %}">Indisponibilidades <span class="pill">{{ monitoring.down }}</span></a></h3>
+      <ul>{% for item in unavailable|slice:':5' %}<li><a href="{% url 'monitoring' %}">{{ item.name }}</a><small>{{ item.status_label }}</small></li>{% empty %}<li class="muted">Nenhuma indisponibilidade confirmada.</li>{% endfor %}</ul>
+      {% if monitoring.unknown %}<p class="notice">{{ monitoring.unknown }} serviços sem confirmação/outras situações.</p>{% endif %}
+    </section>
+  </div>
+</section>
