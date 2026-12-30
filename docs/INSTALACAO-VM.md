@@ -1,4 +1,4 @@
-# Instalação em VM Linux — NexoIT RC21
+# Instalação em VM Linux — NexoIT RC22
 
 ## Antes de iniciar
 
@@ -13,7 +13,7 @@ Envie o ZIP para a VM por SFTP/SCP (por exemplo, WinSCP), entre na pasta onde o 
 
 ```bash
 sudo apt-get install -y unzip  # somente se unzip ainda não estiver instalado
-unzip NexoIT-v1.0.0-rc21.zip
+unzip NexoIT-v1.0.0-rc22.zip
 cd NexoIT
 sudo bash instalar.sh
 ```
@@ -67,7 +67,7 @@ O Ubuntu pode limpar `/tmp` no boot. Não instale uma nova instância sobre volu
 Confirme `systemctl is-enabled nexoit`, `systemctl status nexoit` e `cd /opt/nexoit && docker compose ps`. Depois reinicie a VM e verifique o HTTPS. A execução real em Linux deve ser homologada. Guarde o `.env` em backup seguro fora da VM.
 
 ## Atualizar uma instalação existente
-Extraia o pacote completo RC21 separadamente e execute `sudo bash atualizar-rc21.sh`. O script atualiza `/opt/nexoit`, verifica a chave original e preserva os volumes.
+Extraia o pacote completo RC22 separadamente e execute `sudo bash atualizar-rc21.sh`. O script atualiza `/opt/nexoit`, verifica a chave original e preserva os volumes.
 
 ## Domínio público (opcional)
 Aponte um registro DNS A ao IP público da VM, remova registros AAAA incorretos e encaminhe TCP 80 e 443 à VM. Não é necessário comprar certificado.

@@ -2,7 +2,7 @@
 
 ## Versões e uso responsável
 
-A versão 1.0.0-rc21 é experimental, sem manutenção futura planejada. Para avaliar em uma VM isolada, use HTTPS, senha exclusiva, MFA administrativo, backups verificados e permissões mínimas.
+A versão 1.0.0-rc22 é experimental, sem manutenção futura planejada. Para avaliar em uma VM isolada, use HTTPS, senha exclusiva, MFA administrativo, backups verificados e permissões mínimas.
 
 ## Relatar vulnerabilidades
 

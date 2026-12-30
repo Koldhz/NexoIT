@@ -4,7 +4,7 @@
 
 O NexoIT roda na sua VM e reúne equipamentos, licenças e manutenções num só painel.
 
-Versão atual **1.0.0-rc21**, validada em Linux com domínio próprio e HTTPS.
+Versão candidata **1.0.0-rc22**, com exportação do inventário em Excel.
 
 ## Instalar em uma VM
 
