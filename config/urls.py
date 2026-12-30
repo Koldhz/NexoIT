@@ -101,6 +101,7 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('inventario/', views.inventory, name='inventory'),
+    path('inventario/exportar/', views.inventory_download, name='inventory_download'),
     path('inventario/<int:person_pk>/computador/novo/', views.inventory_equipment_edit, name='inventory_equipment_new'),
     path('inventario/equipamento/<int:pk>/devolver/', views.inventory_equipment_return, name='inventory_equipment_return'),
     path('inventario/equipamento/<int:pk>/editar/', views.inventory_equipment_edit, name='inventory_equipment_edit'),

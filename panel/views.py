@@ -19,7 +19,8 @@ from django.db.models.deletion import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST, require_http_methods
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST, require_http_methods, require_safe
 from django.http import HttpResponse
 from django.http import Http404, HttpResponseBadRequest
 from django.db import connection
@@ -35,6 +36,7 @@ from .forms import StockEquipmentForm, EquipmentMoveForm, ImprovementForm, DateR
 from .forms import InventoryEquipmentForm, InventorySectorForm
 from .operating_systems import FILTERS, SYSTEMS, system_label
 from .models import InventorySector
+from .inventory_workbook import inventory_workbook
 
 
 def health(request):
@@ -284,6 +286,17 @@ def logout_view(request):
     log(request, 'Logout realizado')
     logout(request)
     return redirect('login')
+
+@login_required
+@require_safe
+@never_cache
+def inventory_download(request):
+    with transaction.atomic():
+        workbook = inventory_workbook()
+    response = HttpResponse(workbook, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename="inventario-{timezone.localdate():%Y-%m-%d}.xlsx"'
+    return response
+
 
 @login_required
 def inventory(request):
